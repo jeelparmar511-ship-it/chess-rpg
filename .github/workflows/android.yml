@@ -1,0 +1,38 @@
+name: Build APK
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          [ -f project.godot ] || unzip -q chess-rpg-godot.zip
+          [ -f project.godot ] || mv chess-rpg/* .
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+      - run: |
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" >/dev/null
+          yes | sdkmanager --licenses >/dev/null || true
+      - run: |
+          B=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          wget -q $B/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          chmod +x Godot_v4.8-stable_linux.x86_64
+          wget -q $B/Godot_v4.8-stable_export_templates.tpz
+          unzip -q Godot_v4.8-stable_export_templates.tpz -d /tmp/t
+          mkdir -p ~/.local/share/godot/export_templates
+          mv /tmp/t/templates ~/.local/share/godot/export_templates/4.8.stable
+      - run: |
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+            -keystore debug.keystore -storepass android \
+            -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_SDK_ROOT" "$JAVA_HOME" "$PWD" > ~/.config/godot/editor_settings-4.tres
+          cp ~/.config/godot/editor_settings-4.tres ~/.config/godot/editor_settings-4.8.tres
+      - run: |
+          ./Godot_v4.8-stable_linux.x86_64 --headless --path . --import || true
+          mkdir -p build
+          ./Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/ChessRPG.apk
+      - uses: actions/upload-artifact@v4
+        with: {name: ChessRPG-apk, path: build/ChessRPG.apk}
