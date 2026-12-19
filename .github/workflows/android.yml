@@ -4,15 +4,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: |
           [ -f project.godot ] || unzip -q chess-rpg-godot.zip
           [ -f project.godot ] || mv chess-rpg/* .
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: '17'}
       - uses: android-actions/setup-android@v3
       - run: |
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" >/dev/null
+          sdkmanager --install "cmdline-tools;latest" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" >/dev/null
           yes | sdkmanager --licenses >/dev/null || true
       - run: |
           B=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
@@ -34,5 +34,5 @@ jobs:
           ./Godot_v4.8-stable_linux.x86_64 --headless --path . --import || true
           mkdir -p build
           ./Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/ChessRPG.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: {name: ChessRPG-apk, path: build/ChessRPG.apk}
